@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="theme-color" content="#020b12"/>
+<title>AgriFarm Rwanda</title>
+<!-- Preconnect to speed up Firebase & image loading -->
+<link rel="preconnect" href="https://www.gstatic.com"/>
+<link rel="preconnect" href="https://firestore.googleapis.com"/>
+<link rel="preconnect" href="https://images.unsplash.com"/>
+<link rel="dns-prefetch" href="https://www.googleapis.com"/>
+
+<!-- Preconnect to Firebase -->
+<link rel="preconnect" href="https://www.gstatic.com"/>
+<link rel="preconnect" href="https://firestore.googleapis.com"/>
+<link rel="dns-prefetch" href="https://www.gstatic.com"/>
+<!-- Firebase (compat bundle) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+<meta name="theme-color" content="#020b12"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#020b12;--surface:#0a1628;--card:#0f172a;--border:#1e3a5f;
+  --text:#f1f5f9;--muted:#64748b;--subtle:#94a3b8;
+  --green:#22c55e;--gdim:#22c55e18;--gdark:#16a34a;
+  --red:#ef4444;--rdim:#ef444418;
+  --yellow:#f59e0b;--ydim:#f59e0b18;
+  --blue:#3b82f6;--bdim:#3b82f618;
+}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+.hidden{display:none!important}
+
+/* ── LOADING ── */
+#loadingScreen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999}
+#loadingScreen .em{font-size:56px;margin-bottom:14px;animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;margin-top:16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── FIREBASE CONFIG SCREEN ── */
+#configScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 0%,#0a2714,#000)}
+.config-box{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:32px 28px;max-width:540px;width:100%}
+
+/* ── AUTH ── */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 30% 20%,#0a2714,#050d0a 55%,#000)}
+.auth-box{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:30px 26px;width:100%;max-width:420px}
+.auth-logo{text-align:center;margin-bottom:24px}
+.auth-logo .em{font-size:46px;display:block;margin-bottom:7px}
+.auth-logo h1{color:var(--green);font-size:24px;font-family:Georgia,serif;margin-bottom:3px}
+.auth-logo p{color:#4ade80;font-size:13px}
+
+/* ── ADMIN LAYOUT ── */
+.admin-app{display:flex;min-height:100vh}
+.sidebar{width:230px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;flex-shrink:0}
+.sidebar-logo{padding:18px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px}
+.sidebar-logo .em{font-size:22px}
+.sidebar-logo .nm{color:var(--green);font-weight:800;font-size:15px}
+.sidebar-logo .abadge{background:var(--rdim);color:var(--red);border-radius:99px;padding:2px 8px;font-size:10px;font-weight:700;margin-left:3px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 16px;cursor:pointer;border:none;background:none;color:var(--muted);font-size:13px;font-weight:600;width:100%;text-align:left;transition:all .2s;border-left:3px solid transparent}
+.nav-item:hover{background:#ffffff08;color:var(--subtle)}
+.nav-item.active{color:var(--green);background:var(--gdim);border-left-color:var(--green)}
+.nav-icon{font-size:17px;width:22px;text-align:center}
+.nav-badge{background:var(--red);color:#fff;border-radius:99px;padding:1px 6px;font-size:10px;margin-left:auto}
+.sidebar-foot{margin-top:auto;padding:14px;border-top:1px solid var(--border)}
+.a-main{flex:1;overflow-y:auto;min-width:0}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:13px 22px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:50}
+.page-title{font-size:17px;font-weight:700}
+.content{padding:22px}
+
+/* ── USER LAYOUT ── */
+.user-app{min-height:100vh;display:flex;flex-direction:column}
+.u-header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100}
+.u-header .logo{display:flex;align-items:center;gap:8px;color:var(--green);font-weight:800;font-size:16px}
+.u-bal{font-weight:800;font-size:16px;color:var(--green)}
+.u-name{font-size:11px;color:var(--muted);text-align:right}
+.u-content{flex:1;padding:14px;max-width:640px;margin:0 auto;width:100%;padding-bottom:80px}
+.bottom-nav{background:var(--surface);border-top:1px solid var(--border);display:flex;position:fixed;bottom:0;left:0;right:0;z-index:100}
+.bn-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;cursor:pointer;border:none;background:none;color:var(--muted);font-size:11px;font-weight:600;border-top:2px solid transparent;transition:all .2s}
+.bn-item .ni{font-size:20px}
+.bn-item.active{color:var(--green);border-top-color:var(--green)}
+
+/* ── COMPONENTS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px}
+.card-title{font-size:15px;font-weight:700;margin-bottom:14px;color:var(--text)}
+.fg{margin-bottom:13px}
+.fg label{display:block;color:var(--subtle);font-size:12px;margin-bottom:5px;font-weight:500}
+.fg input,.fg select,.fg textarea{width:100%;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:9px 13px;color:var(--text);font-size:14px;outline:none;transition:border .2s;resize:none}
+.fg input:focus,.fg select:focus{border-color:var(--green)}
+.btn{padding:9px 18px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:600;transition:opacity .2s;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.btn:hover{opacity:.85}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.bg{background:linear-gradient(135deg,var(--green),var(--gdark));color:#fff}
+.br{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff}
+.by{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
+.bb{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
+.bgh{background:#1e293b;border:1px solid #334155;color:var(--subtle)}
+.bfull{width:100%;padding:12px}
+.bsm{padding:5px 11px;font-size:12px}
+.badge{padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;display:inline-block}
+.bg2{background:var(--gdim);color:var(--green)}
+.br2{background:var(--rdim);color:var(--red)}
+.by2{background:var(--ydim);color:var(--yellow)}
+.bb2{background:var(--bdim);color:var(--blue)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:18px}
+.stat-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+.stat-box .si{font-size:22px;margin-bottom:6px}
+.stat-box .sv{font-size:20px;font-weight:800;margin-bottom:2px}
+.stat-box .sl{color:var(--muted);font-size:12px}
+.stat-row{display:flex;gap:10px;margin-bottom:13px;flex-wrap:wrap}
+.stat-mini{flex:1;min-width:80px;background:#1e293b;border-radius:10px;padding:11px;text-align:center}
+.stat-mini .sv{font-size:15px;font-weight:800;margin-bottom:2px}
+.stat-mini .sl{color:var(--muted);font-size:11px}
+.ir{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.ir:last-child{border-bottom:none}
+.tx-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.tx-item:last-child{border-bottom:none}
+.progress-bar{height:5px;background:#1e293b;border-radius:99px;overflow:hidden;margin:4px 0}
+.progress-fill{height:100%;border-radius:99px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{color:var(--muted);font-size:12px;font-weight:600;text-align:left;padding:9px 13px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:11px 13px;border-bottom:1px solid #0f172a;font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#ffffff04}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.user-av{width:36px;height:36px;border-radius:50%;background:var(--gdim);display:flex;align-items:center;justify-content:center;color:var(--green);font-weight:700;font-size:15px;flex-shrink:0}
+.tractor-img{width:100%;height:155px;object-fit:cover}
+.divider{border:none;border-top:1px solid var(--border);margin:14px 0}
+.green{color:var(--green)} .red{color:var(--red)} .yellow{color:var(--yellow)} .blue{color:var(--blue)} .muted{color:var(--muted)}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:#000c;z-index:500;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:20px 20px 0 0;padding:24px;width:100%;max-width:520px;max-height:88vh;overflow-y:auto;animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(50px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.modal-hdr h3{font-size:16px;font-weight:700}
+.close-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:22px;line-height:1}
+
+/* ── TOAST ── */
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9998;background:#1e293b;border-radius:12px;padding:11px 18px;color:#fff;white-space:nowrap;display:flex;align-items:center;gap:8px;font-size:13px;box-shadow:0 8px 32px #000c;animation:fadePop .3s ease;border-left:4px solid var(--green);max-width:90vw;white-space:normal}
+@keyframes fadePop{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+@media(max-width:680px){
+  .sidebar{width:54px}
+  .sidebar .nav-item span:not(.nav-icon):not(.nav-badge),.sidebar-logo .nm,.sidebar-logo .abadge,.sidebar-foot .bgh span{display:none}
+  .nav-item{justify-content:center;padding:13px}
+  .form-row,.form-row-3{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loadingScreen">
+  <span class="em">🚜</span>
+  <span style="color:var(--green);font-size:20px;font-weight:700;font-family:Georgia,serif">AgriFarm Rwanda</span>
+  <div class="spinner"></div>
+</div>
+
+<!-- FIREBASE CONFIG SETUP (shown once if not configured) -->
+<div id="configScreen" class="hidden">
+  <div class="config-box">
+    <div style="text-align:center;margin-bottom:24px">
+      <span style="font-size:42px;display:block;margin-bottom:8px">⚙️</span>
+      <h2 style="color:var(--green);font-family:Georgia,serif;margin-bottom:6px">Firebase Setup</h2>
+      <p style="color:var(--muted);font-size:13px;line-height:1.7">Paste your Firebase project config below. Get it from <strong style="color:var(--blue)">Firebase Console → Project Settings → Your Apps → Web App</strong></p>
+    </div>
+    <div class="fg"><label>API Key</label><input id="cfg_apiKey" placeholder="AIzaSy..."/></div>
+    <div class="fg"><label>Auth Domain</label><input id="cfg_authDomain" placeholder="your-project.firebaseapp.com"/></div>
+    <div class="fg"><label>Project ID</label><input id="cfg_projectId" placeholder="your-project-id"/></div>
+    <div class="fg"><label>Storage Bucket</label><input id="cfg_storageBucket" placeholder="your-project.appspot.com"/></div>
+    <div class="fg"><label>Messaging Sender ID</label><input id="cfg_messagingSenderId" placeholder="123456789"/></div>
+    <div class="fg"><label>App ID</label><input id="cfg_appId" placeholder="1:123:web:abc..."/></div>
+    <p id="cfgErr" style="color:var(--red);font-size:13px;margin-bottom:12px"></p>
+    <button class="btn bg bfull" onclick="saveFirebaseConfig()">🔥 Connect to Firebase</button>
+    <div style="margin-top:18px;background:var(--gdim);border-radius:10px;padding:14px">
+      <div style="font-size:13px;color:var(--subtle);line-height:1.9">
+        <strong style="color:var(--green)">Quick setup guide:</strong><br>
+        1. Go to <strong>console.firebase.google.com</strong><br>
+        2. Create project → Add Web App<br>
+        3. Enable <strong>Firestore Database</strong> (test mode)<br>
+        4. Copy config values above → Save
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH -->
+<div id="authPage" class="auth-wrap hidden">
+  <div id="loginBox" class="auth-box">
+    <div class="auth-logo">
+      <span class="em">🚜</span>
+      <h1>AgriFarm Rwanda</h1>
+      <p id="loginSub">Smart Agricultural Investment</p>
+    </div>
+    <div id="adminBadge" class="hidden" style="text-align:center;margin-bottom:14px">
+      <span style="background:var(--rdim);color:var(--red);border:1px solid #ef444440;border-radius:99px;padding:3px 14px;font-size:12px;font-weight:700">🔐 ADMIN ACCESS</span>
+    </div>
+    <div id="loginEmailWrap" class="fg hidden"><label>Email</label><input id="liEmail" type="email" placeholder="your@email.com" autocomplete="email"/></div>
+    <div id="loginPhoneWrap" class="fg"><label>Phone Number</label><input id="liPhone" placeholder="07xxxxxxxx" maxlength="10"/></div>
+    <div class="fg"><label>Password</label><input id="liPass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+    <p id="liErr" style="color:var(--red);font-size:13px;margin-bottom:10px"></p>
+    <button class="btn bg bfull" id="loginBtn" onclick="doLogin()">Sign In</button>
+    <div id="adminForgotWrap" class="hidden" style="text-align:center;margin-top:12px">
+      <span style="color:var(--yellow);cursor:pointer;font-size:13px" onclick="adminForgotPassword()">🔑 Forgot password?</span>
+    </div>
+    <p id="regLink" style="color:var(--muted);text-align:center;margin-top:14px;font-size:13px">No account? <span style="color:var(--green);cursor:pointer" onclick="switchAuth('register')">Register free →</span></p>
+  </div>
+
+  <div id="registerBox" class="auth-box hidden">
+    <div class="auth-logo">
+      <span class="em">🌱</span>
+      <h1>Create Account</h1>
+      <p id="regBonus">Get welcome bonus on signup!</p>
+    </div>
+    <div class="fg"><label>Full Name</label><input id="rgName" placeholder="Jean Baptiste"/></div>
+    <div class="fg"><label>Phone Number (MTN / Airtel)</label><input id="rgPhone" placeholder="07xxxxxxxx" maxlength="10"/></div>
+    <div class="fg"><label>Password</label><input id="rgPass" type="password" placeholder="Min 6 characters"/></div>
+    <div class="fg"><label>Referral Code <span class="muted">(optional)</span></label><input id="rgRef" placeholder="XXXXXX"/></div>
+    <p id="rgErr" style="color:var(--red);font-size:13px;margin-bottom:10px"></p>
+    <button class="btn bg bfull" id="registerBtn" onclick="doRegister()">✅ Create Account</button>
+    <p style="color:var(--muted);text-align:center;margin-top:14px;font-size:13px">Have account? <span style="color:var(--green);cursor:pointer" onclick="switchAuth('login')">Sign in →</span></p>
+  </div>
+</div>
+
+<!-- ADMIN APP -->
+<div id="adminApp" class="admin-app hidden">
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <span class="em">🚜</span>
+      <span class="nm">AgriFarm</span>
+      <span class="abadge">ADMIN</span>
+    </div>
+    <nav style="padding:6px 0;flex:1">
+      <button class="nav-item active" onclick="aTab('overview')" id="an-overview"><span class="nav-icon">📊</span><span>Overview</span></button>
+      <button class="nav-item" onclick="aTab('deposits')" id="an-deposits"><span class="nav-icon">💳</span><span>Deposits</span><span class="nav-badge hidden" id="depBadge">0</span></button>
+      <button class="nav-item" onclick="aTab('withdrawals')" id="an-withdrawals"><span class="nav-icon">💰</span><span>Withdrawals</span><span class="nav-badge hidden" id="wdBadge">0</span></button>
+      <button class="nav-item" onclick="aTab('users')" id="an-users"><span class="nav-icon">👥</span><span>Users</span></button>
+      <button class="nav-item" onclick="aTab('tractors')" id="an-tractors"><span class="nav-icon">🚜</span><span>Tractors</span></button>
+      <button class="nav-item" onclick="aTab('settings')" id="an-settings"><span class="nav-icon">⚙️</span><span>Settings</span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <button class="btn bgh bfull bsm" onclick="doLogout()">🚪 <span>Logout</span></button>
+    </div>
+  </div>
+  <div class="a-main">
+    <div class="topbar">
+      <span class="page-title" id="aPageTitle">📊 Overview</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="color:var(--muted);font-size:12px" id="lastRefresh"></span>
+        <button class="btn bgh bsm" onclick="aRefresh()">🔄 Refresh</button>
+      </div>
+    </div>
+    <div class="content">
+      <div id="at-overview"></div>
+      <div id="at-deposits" class="hidden"></div>
+      <div id="at-withdrawals" class="hidden"></div>
+      <div id="at-users" class="hidden"></div>
+      <div id="at-tractors" class="hidden"></div>
+      <div id="at-settings" class="hidden"></div>
+    </div>
+  </div>
+</div>
+
+<!-- USER APP -->
+<div id="userApp" class="user-app hidden">
+  <div class="u-header">
+    <div class="logo"><span>🚜</span><span>AgriFarm</span></div>
+    <div>
+      <div class="u-bal" id="uBal">0 RWF</div>
+      <div class="u-name" id="uName"></div>
+    </div>
+  </div>
+  <div class="u-content">
+    <div id="up-home"></div>
+    <div id="up-tractors" class="hidden"></div>
+    <div id="up-deposit" class="hidden"></div>
+    <div id="up-withdraw" class="hidden"></div>
+    <div id="up-account" class="hidden"></div>
+  </div>
+  <div class="bottom-nav">
+    <button class="bn-item active" id="bn-home" onclick="uPage('home')"><span class="ni">🏠</span>Home</button>
+    <button class="bn-item" id="bn-tractors" onclick="uPage('tractors')"><span class="ni">🚜</span>Tractors</button>
+    <button class="bn-item" id="bn-deposit" onclick="uPage('deposit')"><span class="ni">💳</span>Deposit</button>
+    <button class="bn-item" id="bn-withdraw" onclick="uPage('withdraw')"><span class="ni">💰</span>Withdraw</button>
+    <button class="bn-item" id="bn-account" onclick="uPage('account')"><span class="ni">👤</span>Account</button>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="overlay hidden" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-hdr"><h3 id="modalTitle"></h3><button class="close-btn" onclick="closeModal()">✕</button></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast hidden" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════════════
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes cache for settings & tractors
+const ADMIN_EMAIL = 'tumueric241@gmail.com';
+const ADMIN_PASS  = 'eric123';
+const BASE_URL = window.location.origin + window.location.pathname;
+
+
+
+
+
+const DEFAULT_TRACTORS = [
+  {id:'t1',name:'Mini Cultivator',price:5000,dailyRate:25,duration:90,img:'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600&q=80',desc:'Entry-level tractor. Perfect for beginners wanting to grow their portfolio.'},
+  {id:'t2',name:'Field Runner',price:10000,dailyRate:25,duration:150,img:'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=600&q=80',desc:'Mid-range workhorse. Handles medium-sized fields reliably.'},
+  {id:'t3',name:'AgriPower 200',price:20000,dailyRate:25,duration:210,img:'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=600&q=80',desc:'Heavy-duty tractor for large agricultural operations.'},
+  {id:'t4',name:'HarvestKing Pro',price:35000,dailyRate:25,duration:300,img:'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=600&q=80',desc:'Premium machine with advanced features and high performance.'},
+  {id:'t5',name:'TerraMax Elite',price:80000,dailyRate:25,duration:450,img:'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=600&q=80',desc:'The ultimate farming investment. Maximum returns.'},
+];
+
+const fmt = n => Number(n||0).toLocaleString() + ' RWF';
+const genId = () => Math.random().toString(36).substr(2,8).toUpperCase();
+const todayStr = () => new Date().toISOString().split('T')[0];
+const ls = (k,v) => v===undefined ? JSON.parse(localStorage.getItem(k)||'null') : localStorage.setItem(k,JSON.stringify(v));
+
+let db = null;
+let currentUser = null;
+let isAdminMode = false;
+let activeATab = 'overview';
+let activeUPage = 'home';
+let liveListeners = [];
+
+// ══════════════════════════════════════════════════════
+// FIREBASE INIT
+// ══════════════════════════════════════════════════════
+function saveFirebaseConfig(){
+  const cfg = {
+    apiKey: document.getElementById('cfg_apiKey').value.trim(),
+    authDomain: document.getElementById('cfg_authDomain').value.trim(),
+    projectId: document.getElementById('cfg_projectId').value.trim(),
+    storageBucket: document.getElementById('cfg_storageBucket').value.trim(),
+    messagingSenderId: document.getElementById('cfg_messagingSenderId').value.trim(),
+    appId: document.getElementById('cfg_appId').value.trim(),
+  };
+  if(!cfg.apiKey || !cfg.projectId) return document.getElementById('cfgErr').textContent = 'API Key and Project ID are required';
+  ls('afFirebaseConfig', cfg);
+  location.reload();
+}
+
+async function initFirebase(){
+  const cfg = ls('afFirebaseConfig');
+  if(!cfg){
+    document.getElementById('loadingScreen').classList.add('hidden');
+    document.getElementById('configScreen').classList.remove('hidden');
+    return false;
+  }
+  try {
+    if(!firebase.apps.length) firebase.initializeApp(cfg);
+    db = firebase.firestore();
+    // Enable offline cache for faster repeat loads
+    try { db.enablePersistence({synchronizeTabs:true}); } catch(e){}
+    // Seed defaults in background (non-blocking after first visit)
+    seedDefaults(); // intentionally not awaited after first run
+    return true;
+  } catch(e){
+    document.getElementById('loadingScreen').classList.add('hidden');
+    document.getElementById('configScreen').classList.remove('hidden');
+    document.getElementById('cfgErr').textContent = 'Firebase error: ' + e.message;
+    return false;
+  }
+}
+
+async function seedDefaults(){
+  if(ls('afSeeded')) return; // already seeded, skip Firestore reads
+  const [settingsDoc, tractorsDoc] = await Promise.all([
+    db.collection('config').doc('settings').get(),
+    db.collection('config').doc('tractors').get()
+  ]);
+  const writes = [];
+  if(!settingsDoc.exists){
+    writes.push(db.collection('config').doc('settings').set({
+      depositNumber:'0788000000',minDeposit:5000,signupBonus:2500,
+      standardRate:25,referralRate:35,checkinReward:100,referralBonus:500,
+      updatedAt:new Date().toISOString()
+    }));
+  }
+  if(!tractorsDoc.exists){
+    writes.push(db.collection('config').doc('tractors').set({list:DEFAULT_TRACTORS}));
+  }
+  if(writes.length) await Promise.all(writes);
+  ls('afSeeded', true);
+}
+
+
+async function getSettings(force=false){
+  const cached = ls('afSettingsCache');
+  if(!force && cached && cached.ts && (Date.now()-cached.ts) < CACHE_TTL) return cached.data;
+  const doc = await db.collection('config').doc('settings').get();
+  const data = doc.exists ? doc.data() : {depositNumber:'0788000000',minDeposit:5000,signupBonus:2500,standardRate:25,referralRate:35,checkinReward:100,referralBonus:500};
+  ls('afSettingsCache', {data, ts: Date.now()});
+  return data;
+}
+
+async function getTractors(force=false){
+  const cached = ls('afTractorsCache');
+  if(!force && cached && cached.ts && (Date.now()-cached.ts) < CACHE_TTL) return cached.data;
+  const doc = await db.collection('config').doc('tractors').get();
+  const data = doc.exists ? (doc.data().list || DEFAULT_TRACTORS) : DEFAULT_TRACTORS;
+  ls('afTractorsCache', {data, ts: Date.now()});
+  return data;
+}
+
+// ══════════════════════════════════════════════════════
+// TOAST & MODAL
+// ══════════════════════════════════════════════════════
+let tTimer;
+function showToast(msg, type='info'){
+  const t = document.getElementById('toast');
+  const icons = {success:'✅',error:'❌',warning:'⚠️',info:'ℹ️'};
+  const colors = {success:'#22c55e',error:'#ef4444',warning:'#f59e0b',info:'#3b82f6'};
+  t.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  t.style.borderLeftColor = colors[type]||colors.info;
+  t.classList.remove('hidden');
+  clearTimeout(tTimer);
+  tTimer = setTimeout(()=>t.classList.add('hidden'), 3800);
+}
+
+function openModal(title, html){
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalOverlay').classList.remove('hidden');
+}
+function closeModal(){ document.getElementById('modalOverlay').classList.add('hidden'); }
+
+function setLoading(btnId, loading, text){
+  const b = document.getElementById(btnId);
+  if(!b) return;
+  b.disabled = loading;
+  b.textContent = loading ? '⏳ Please wait…' : text;
+}
+
+// ══════════════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════════════
+function switchAuth(mode){
+  document.getElementById('loginBox').classList.toggle('hidden', mode !== 'login');
+  document.getElementById('registerBox').classList.toggle('hidden', mode !== 'register');
+}
+
+async function doLogin(){
+  const isAdmin = isAdminMode;
+  const identifier = isAdmin
+    ? document.getElementById('liEmail').value.trim()
+    : document.getElementById('liPhone').value.trim();
+  const pass = document.getElementById('liPass').value;
+  document.getElementById('liErr').textContent = '';
+  if(!identifier || !pass) return document.getElementById('liErr').textContent = 'Enter phone number and password';
+
+  setLoading('loginBtn', true, 'Sign In');
+
+  // Admin check — try Firestore password first, then fallback to hardcoded
+  if(isAdmin && identifier === ADMIN_EMAIL){
+    // Check if there's a saved password in Firestore
+    let adminPass = ADMIN_PASS;
+    try {
+      const authDoc = await db.collection('config').doc('adminAuth').get();
+      if(authDoc.exists && authDoc.data().password) adminPass = authDoc.data().password;
+    } catch(e){ /* use hardcoded fallback */ }
+
+    if(pass !== adminPass){
+      setLoading('loginBtn',false,'Sign In');
+      return document.getElementById('liErr').textContent = 'Wrong admin password';
+    }
+    ls('afAdminSession', true);
+    document.getElementById('authPage').classList.add('hidden');
+    document.getElementById('adminApp').classList.remove('hidden');
+    setLoading('loginBtn', false, 'Sign In');
+    aRefresh(); aTab('overview');
+    return;
+  }
+
+  // User: query by phone
+  try {
+    const snap = await db.collection('users').where('phone','==',identifier).limit(1).get();
+    if(snap.empty){ setLoading('loginBtn',false,'Sign In'); return document.getElementById('liErr').textContent = 'Phone number not found'; }
+    const doc = snap.docs[0];
+    const u = {id: doc.id, ...doc.data()};
+    if(u.password !== pass){ setLoading('loginBtn',false,'Sign In'); return document.getElementById('liErr').textContent = 'Wrong password'; }
+    if(u.active === false){ setLoading('loginBtn',false,'Sign In'); return document.getElementById('liErr').textContent = 'Account suspended. Contact support.'; }
+    loginUser(u);
+  } catch(e){
+    document.getElementById('liErr').textContent = 'Error: ' + e.message;
+  }
+  setLoading('loginBtn', false, 'Sign In');
+}
+
+// ── OTP / SMS VERIFICATION ──
+async function doRegister(){
+  const name    = document.getElementById('rgName').value.trim();
+  const phone   = document.getElementById('rgPhone').value.trim();
+  const pass    = document.getElementById('rgPass').value;
+  const refCode = document.getElementById('rgRef').value.trim().toUpperCase();
+  const err     = document.getElementById('rgErr');
+  err.textContent = '';
+
+  if(!name || !phone || !pass) return err.textContent = 'All fields required';
+  if(pass.length < 6) return err.textContent = 'Password min 6 characters';
+  if(!/^07\d{8}$/.test(phone)) return err.textContent = 'Enter valid Rwanda number (07xxxxxxxx)';
+
+  setLoading('registerBtn', true, '✅ Create Account');
+  try {
+    const existing = await db.collection('users').where('phone','==',phone).limit(1).get();
+    if(!existing.empty){ setLoading('registerBtn',false,'✅ Create Account'); return err.textContent = 'Phone number already registered'; }
+
+    const settings = await getSettings();
+    let referrerId = null;
+    if(refCode){
+      const refSnap = await db.collection('users').where('referralCode','==',refCode).limit(1).get();
+      if(refSnap.empty){ setLoading('registerBtn',false,'✅ Create Account'); return err.textContent = 'Invalid referral code'; }
+      referrerId = refSnap.docs[0].id;
+    }
+
+    const bonus = settings.signupBonus || 2500;
+    const newUser = {
+      name, phone, password: pass,
+      balance: bonus, bonus,
+      referralCode: genId().substr(0,6),
+      referredBy: referrerId,
+      deposits: [], tractors: [],
+      transactions: [{type:'bonus',amount:bonus,desc:'Welcome signup bonus',date:new Date().toISOString()}],
+      checkinDates: [], checkinStreak: 0,
+      depositNumber: phone, withdrawNumber: phone,
+      active: true, createdAt: new Date().toISOString(),
+    };
+
+    const docRef = await db.collection('users').add(newUser);
+
+    if(referrerId){
+      const refDoc = await db.collection('users').doc(referrerId).get();
+      if(refDoc.exists){
+        const rb = settings.referralBonus || 500;
+        const refData = refDoc.data();
+        await db.collection('users').doc(referrerId).update({
+          balance: (refData.balance||0) + rb,
+          transactions: firebase.firestore.FieldValue.arrayUnion({type:'referral',amount:rb,desc:`Referral bonus: ${name}`,date:new Date().toISOString()})
+        });
+      }
+    }
+
+    loginUser({id: docRef.id, ...newUser});
+    showToast(`Welcome ${name}! 🎉 ${fmt(bonus)} bonus added!`,'success');
+  } catch(e){ err.textContent = 'Error: ' + e.message; }
+  setLoading('registerBtn', false, '✅ Create Account');
+}
+
+function loginUser(u){
+  currentUser = u;
+  ls('afUserSession', {id: u.id});
+  ls('afUserCache_'+u.id, u); // cache for instant reload
+  document.getElementById('authPage').classList.add('hidden');
+  document.getElementById('userApp').classList.remove('hidden');
+  updateUHeader();
+  uPage('home');
+  // Live balance listener
+  const unsub = db.collection('users').doc(u.id).onSnapshot(doc => {
+    if(doc.exists){ currentUser = {id:doc.id,...doc.data()}; ls('afUserCache_'+currentUser.id, currentUser); updateUHeader(); if(activeUPage==='home') uHome(); }
+  });
+  liveListeners.push(unsub);
+}
+
+function doLogout(){
+  liveListeners.forEach(u => u());
+  liveListeners = [];
+  currentUser = null;
+  ls('afAdminSession', null);
+  ls('afUserSession', null);
+  document.getElementById('adminApp').classList.add('hidden');
+  document.getElementById('userApp').classList.add('hidden');
+  document.getElementById('authPage').classList.remove('hidden');
+  document.getElementById('liErr').textContent = '';
+  if(isAdminMode){
+    document.getElementById('registerBox').classList.add('hidden');
+    document.getElementById('loginBox').classList.remove('hidden');
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// ADMIN
+// ══════════════════════════════════════════════════════
+const AT = {overview:'📊 Overview',deposits:'💳 Deposits',withdrawals:'💰 Withdrawals',users:'👥 Users',tractors:'🚜 Tractors',settings:'⚙️ Settings'};
+
+function aTab(tab){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('an-'+tab).classList.add('active');
+  document.querySelectorAll('[id^="at-"]').forEach(t=>t.classList.add('hidden'));
+  document.getElementById('at-'+tab).classList.remove('hidden');
+  document.getElementById('aPageTitle').textContent = AT[tab];
+  activeATab = tab;
+  aRender(tab);
+}
+
+function aRender(tab){
+  ({overview:aOverview,deposits:aDeposits,withdrawals:aWithdrawals,users:aUsers,tractors:aTractors,settings:aSettings})[tab]?.();
+}
+
+async function aRefresh(){
+  document.getElementById('lastRefresh').textContent = 'Updated ' + new Date().toLocaleTimeString();
+  // Update pending badges
+  const [pendDeps, pendWds] = await Promise.all([
+    db.collection('deposits').where('status','==','pending').get(),
+    db.collection('withdrawals').where('status','==','pending').get()
+  ]);
+  const db_ = document.getElementById('depBadge'), wb_ = document.getElementById('wdBadge');
+  db_.textContent = pendDeps.size; db_.classList.toggle('hidden', pendDeps.size === 0);
+  wb_.textContent = pendWds.size;  wb_.classList.toggle('hidden', pendWds.size === 0);
+  aRender(activeATab);
+}
+
+// ── ADMIN OVERVIEW ──
+async function aOverview(){
+  const el = document.getElementById('at-overview');
+  el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted);font-size:13px">Loading…</div>`;
+
+  const [usersSnap, depsSnap, wdsSnap] = await Promise.all([
+    db.collection('users').get(),
+    db.collection('deposits').get(),
+    db.collection('withdrawals').get()
+  ]);
+
+  const users = usersSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const deps  = depsSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const wds   = wdsSnap.docs.map(d=>({id:d.id,...d.data()}));
+
+  const tDep = deps.filter(d=>d.status==='approved').reduce((s,d)=>s+d.amount,0);
+  const tWd  = wds.filter(w=>w.status==='approved').reduce((s,w)=>s+w.amount,0);
+  const tBal = users.reduce((s,u)=>s+(u.balance||0),0);
+  const pDeps = deps.filter(d=>d.status==='pending').sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const pWds  = wds.filter(w=>w.status==='pending').sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const totalTractors = users.reduce((s,u)=>s+(u.tractors||[]).filter(t=>t.active).length,0);
+
+  el.innerHTML = `
+    <div class="stat-grid">
+      ${[['👥','Total Users',users.length,'var(--green)'],['💳','Pending Deposits',pDeps.length,'var(--yellow)'],['💰','Pending Withdrawals',pWds.length,'var(--red)'],['📥','Total Deposited',fmt(tDep),'var(--blue)'],['📤','Total Withdrawn',fmt(tWd),'var(--red)'],['🏦','Users Balance',fmt(tBal),'var(--green)'],['🚜','Active Tractors',totalTractors,'var(--yellow)']].map(([i,l,v,c])=>`
+      <div class="stat-box"><div class="si">${i}</div><div class="sv" style="color:${c}">${v}</div><div class="sl">${l}</div></div>`).join('')}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div class="card">
+        <div class="card-title" style="color:var(--yellow)">⏳ Pending Deposits</div>
+        ${pDeps.length===0?'<p class="muted" style="font-size:13px">All clear 🎉</p>':pDeps.slice(0,6).map(d=>`
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)">
+            <div>
+              <div style="font-weight:600;font-size:13px">${d.userName}</div>
+              <div class="muted" style="font-size:11px">TX: ${d.txId}</div>
+              <div class="muted" style="font-size:11px">${new Date(d.date).toLocaleString()}</div>
+            </div>
+            <div style="text-align:right">
+              <div class="green" style="font-weight:700">${fmt(d.amount)}</div>
+              <div style="display:flex;gap:4px;margin-top:4px">
+                <button class="btn bg bsm" onclick="procDep('${d.id}','approved')">✓ Approve</button>
+                <button class="btn br bsm" onclick="procDep('${d.id}','rejected')">✗</button>
+              </div>
+            </div>
+          </div>`).join('')}
+        ${pDeps.length>6?`<button class="btn bgh bsm" style="margin-top:10px" onclick="aTab('deposits')">View all ${pDeps.length} →</button>`:''}
+      </div>
+      <div class="card">
+        <div class="card-title" style="color:var(--red)">⏳ Pending Withdrawals</div>
+        ${pWds.length===0?'<p class="muted" style="font-size:13px">All clear 🎉</p>':pWds.slice(0,6).map(w=>`
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)">
+            <div>
+              <div style="font-weight:600;font-size:13px">${w.userName}</div>
+              <div style="color:var(--green);font-size:13px;font-weight:600">${w.phone}</div>
+              <div class="muted" style="font-size:11px">${new Date(w.date).toLocaleString()}</div>
+            </div>
+            <div style="text-align:right">
+              <div class="red" style="font-weight:700">${fmt(w.amount)}</div>
+              <div style="display:flex;gap:4px;margin-top:4px">
+                <button class="btn bg bsm" onclick="procWd('${w.id}','approved')">✓ Sent</button>
+                <button class="btn br bsm" onclick="procWd('${w.id}','rejected')">✗ Refund</button>
+              </div>
+            </div>
+          </div>`).join('')}
+        ${pWds.length>6?`<button class="btn bgh bsm" style="margin-top:10px" onclick="aTab('withdrawals')">View all ${pWds.length} →</button>`:''}
+      </div>
+    </div>`;
+}
+
+// ── ADMIN DEPOSITS ──
+async function aDeposits(){
+  const el = document.getElementById('at-deposits');
+  el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted);font-size:13px">Loading…</div>`;
+  const fv = document.getElementById('aDepF')?.value || 'pending';
+  let query = db.collection('deposits').orderBy('date','desc');
+  if(fv !== 'all') query = query.where('status','==',fv);
+  const snap = await query.limit(100).get();
+  const deps = snap.docs.map(d=>({id:d.id,...d.data()}));
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-title">➕ Manual Credit</div>
+      <div class="form-row-3" style="align-items:flex-end">
+        <div class="fg"><label>User phone or email</label><input id="mcU" placeholder="07xxxxxxxx or email@…"/></div>
+        <div class="fg"><label>Amount (RWF)</label><input id="mcA" type="number" placeholder="5000"/></div>
+        <div class="fg"><label>&nbsp;</label><button class="btn bg bfull" id="mcBtn" onclick="manualCredit()">💳 Credit</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+        <div class="card-title" style="margin:0">💳 Deposit Requests</div>
+        <select id="aDepF" onchange="aDeposits()" style="background:#1e293b;border:1px solid #334155;border-radius:8px;padding:6px 12px;color:var(--text);font-size:13px;cursor:pointer">
+          <option value="pending" ${fv==='pending'?'selected':''}>Pending</option>
+          <option value="approved" ${fv==='approved'?'selected':''}>Approved</option>
+          <option value="rejected" ${fv==='rejected'?'selected':''}>Rejected</option>
+          <option value="all" ${fv==='all'?'selected':''}>All</option>
+        </select>
+      </div>
+      ${deps.length===0?'<p class="muted" style="font-size:13px;text-align:center;padding:20px">No deposits found.</p>':''}
+      <div class="table-wrap"><table>
+        ${deps.length>0?`<thead><tr><th>User / Date</th><th>Amount</th><th>Sent From</th><th>MomoPay Code</th><th>Status</th><th>Action</th></tr></thead>`:''}
+        <tbody>${deps.map(d=>`<tr>
+          <td><div style="font-weight:600">${d.userName}</div><div class="muted" style="font-size:11px">${new Date(d.date).toLocaleString()}</div></td>
+          <td class="green" style="font-weight:700;font-size:15px">${fmt(d.amount)}</td>
+          <td>
+            <div class="blue" style="font-weight:700;font-size:14px">${d.senderPhone||'—'}</div>
+            <div class="muted" style="font-size:10px">Sent from</div>
+          </td>
+          <td>
+            ${d.momoCode?`<div style="font-family:monospace;font-size:11px;color:var(--green);background:#1e293b;border-radius:5px;padding:3px 7px;display:inline-block">${d.momoCode}</div>`:'<span class="muted">—</span>'}
+          </td>
+          <td><span class="badge ${d.status==='approved'?'bg2':d.status==='rejected'?'br2':'by2'}">${d.status}</span></td>
+          <td>${d.status==='pending'?`
+            <button class="btn bg bsm" onclick="procDep('${d.id}','approved')">✓ Received</button>
+            <button class="btn br bsm" style="margin-left:4px" onclick="procDep('${d.id}','rejected')">✗ Reject</button>`:'—'}
+          </td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+}
+
+async function manualCredit(){
+  const identifier = document.getElementById('mcU').value.trim();
+  const amt = parseInt(document.getElementById('mcA').value);
+  if(!identifier || !amt || amt <= 0) return showToast('Fill all fields','error');
+  document.getElementById('mcBtn').disabled = true;
+  try {
+    let snap = await db.collection('users').where('phone','==',identifier).limit(1).get();
+    if(snap.empty) snap = await db.collection('users').where('email','==',identifier).limit(1).get();
+    if(snap.empty){ document.getElementById('mcBtn').disabled=false; return showToast('User not found','error'); }
+    const doc = snap.docs[0];
+    const u = doc.data();
+    await db.collection('users').doc(doc.id).update({
+      balance: (u.balance||0) + amt,
+      deposits: firebase.firestore.FieldValue.arrayUnion({amount:amt,status:'approved',date:new Date().toISOString(),manual:true}),
+      transactions: firebase.firestore.FieldValue.arrayUnion({type:'credit',amount:amt,desc:'Admin manual credit',date:new Date().toISOString()})
+    });
+    document.getElementById('mcU').value = '';
+    document.getElementById('mcA').value = '';
+    showToast(`Credited ${fmt(amt)} to ${u.name}`,'success');
+    aDeposits();
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+  document.getElementById('mcBtn').disabled = false;
+}
+
+async function procDep(id, status){
+  try {
+    const depRef = db.collection('deposits').doc(id);
+    const dep = (await depRef.get()).data();
+    await depRef.update({status});
+    if(status === 'approved'){
+      const uRef = db.collection('users').doc(dep.userId);
+      const uData = (await uRef.get()).data();
+      await uRef.update({
+        balance: (uData.balance||0) + dep.amount,
+        transactions: firebase.firestore.FieldValue.arrayUnion({type:'deposit',amount:dep.amount,desc:'Deposit approved',date:new Date().toISOString()})
+      });
+      showToast(`Credited ${fmt(dep.amount)} to ${dep.userName}`,'success');
+    } else { showToast('Deposit rejected','warning'); }
+    aRefresh();
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+}
+
+// ── ADMIN WITHDRAWALS ──
+async function aWithdrawals(){
+  const el = document.getElementById('at-withdrawals');
+  el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted);font-size:13px">Loading…</div>`;
+  const fv = document.getElementById('aWdF')?.value || 'pending';
+  let query = db.collection('withdrawals').orderBy('date','desc');
+  if(fv !== 'all') query = query.where('status','==',fv);
+  const snap = await query.limit(100).get();
+  const wds = snap.docs.map(d=>({id:d.id,...d.data()}));
+
+  el.innerHTML = `
+    <div class="card" style="background:linear-gradient(135deg,#1a0a0a,#0f172a);border-color:#ef444430">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="font-size:28px">⚠️</span>
+        <div>
+          <div class="red" style="font-weight:700;margin-bottom:2px">Action Required</div>
+          <div class="muted" style="font-size:13px">Send money to the user's phone via MTN/Airtel first, then click "Mark Sent" to confirm.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+        <div class="card-title" style="margin:0">💰 Withdrawal Requests</div>
+        <select id="aWdF" onchange="aWithdrawals()" style="background:#1e293b;border:1px solid #334155;border-radius:8px;padding:6px 12px;color:var(--text);font-size:13px;cursor:pointer">
+          <option value="pending" ${fv==='pending'?'selected':''}>Pending</option>
+          <option value="approved" ${fv==='approved'?'selected':''}>Approved</option>
+          <option value="rejected" ${fv==='rejected'?'selected':''}>Rejected</option>
+          <option value="all" ${fv==='all'?'selected':''}>All</option>
+        </select>
+      </div>
+      ${wds.length===0?'<p class="muted" style="font-size:13px;text-align:center;padding:20px">No withdrawals found.</p>':''}
+      <div class="table-wrap"><table>
+        ${wds.length>0?`<thead><tr><th>User</th><th>Amount</th><th>Send To (Phone)</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>`:''}
+        <tbody>${wds.map(w=>`<tr>
+          <td style="font-weight:600">${w.userName}</td>
+          <td class="red" style="font-weight:700;font-size:16px">${fmt(w.amount)}</td>
+          <td>
+            <span class="green" style="font-weight:700;font-size:15px">${w.phone}</span>
+            <button class="btn bgh bsm" style="margin-left:6px" onclick="navigator.clipboard?.writeText('${w.phone}');showToast('Number copied!','info')" title="Copy">📋</button>
+          </td>
+          <td class="muted" style="font-size:11px">${new Date(w.date).toLocaleString()}</td>
+          <td><span class="badge ${w.status==='approved'?'bg2':w.status==='rejected'?'br2':'by2'}">${w.status}</span></td>
+          <td>${w.status==='pending'?`
+            <button class="btn bg bsm" onclick="procWd('${w.id}','approved')">✓ Mark Sent</button>
+            <button class="btn br bsm" style="margin-left:4px" onclick="procWd('${w.id}','rejected')">✗ Refund</button>`:'—'}
+          </td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+}
+
+async function procWd(id, status){
+  try {
+    const wdRef = db.collection('withdrawals').doc(id);
+    const wd = (await wdRef.get()).data();
+    await wdRef.update({status});
+    if(status === 'rejected'){
+      const uRef = db.collection('users').doc(wd.userId);
+      const uData = (await uRef.get()).data();
+      await uRef.update({
+        balance: (uData.balance||0) + wd.amount,
+        transactions: firebase.firestore.FieldValue.arrayUnion({type:'refund',amount:wd.amount,desc:'Withdrawal rejected - refunded',date:new Date().toISOString()})
+      });
+      showToast(`Rejected & refunded ${fmt(wd.amount)} to ${wd.userName}`,'warning');
+    } else { showToast(`Marked as sent: ${fmt(wd.amount)} → ${wd.phone}`,'success'); }
+    aRefresh();
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+}
+
+// ── ADMIN USERS ──
+async function aUsers(){
+  const el = document.getElementById('at-users');
+  el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted);font-size:13px">Loading…</div>`;
+  const q = document.getElementById('uSearch')?.value?.toLowerCase()||'';
+  const snap = await db.collection('users').orderBy('createdAt','desc').limit(200).get();
+  let users = snap.docs.map(d=>({id:d.id,...d.data()}));
+  if(q) users = users.filter(u=>u.name.toLowerCase().includes(q)||u.phone.includes(q)||u.email.toLowerCase().includes(q));
+
+  el.innerHTML = `
+    <div class="card">
+      <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+        <div class="fg" style="flex:1;min-width:200px;margin:0"><label>Search users</label><input id="uSearch" placeholder="Name, phone, email…" value="${q}" oninput="aUsers()"/></div>
+        <span class="muted" style="font-size:13px;padding-bottom:2px">${users.length} user${users.length!==1?'s':''}</span>
+      </div>
+    </div>
+    <div class="card">
+      ${users.length===0?'<p class="muted" style="font-size:13px;text-align:center;padding:20px">No users found.</p>':''}
+      <div class="table-wrap"><table>
+        ${users.length>0?`<thead><tr><th>User</th><th>Balance</th><th>Phone</th><th>Tractors</th><th>Joined</th><th>Status</th><th></th></tr></thead>`:''}
+        <tbody>${users.map(u=>`<tr>
+          <td><div style="display:flex;align-items:center;gap:8px">
+            <div class="user-av">${(u.name||'?')[0]}</div>
+            <div><div style="font-weight:600">${u.name}</div><div class="muted" style="font-size:11px">${u.email}</div></div>
+          </div></td>
+          <td class="green" style="font-weight:700">${fmt(u.balance)}</td>
+          <td class="blue" style="font-size:12px">${u.phone}</td>
+          <td style="text-align:center">${(u.tractors||[]).filter(t=>t.active).length}</td>
+          <td class="muted" style="font-size:11px">${new Date(u.createdAt).toLocaleDateString()}</td>
+          <td><span class="badge ${u.active!==false?'bg2':'br2'}">${u.active!==false?'Active':'Suspended'}</span></td>
+          <td><button class="btn bb bsm" onclick="openUserModal('${u.id}')">Manage</button></td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+}
+
+async function openUserModal(uid){
+  openModal('Loading…','<div style="text-align:center;padding:40px;color:var(--muted);font-size:13px">Loading…</div>');
+  const doc = await db.collection('users').doc(uid).get();
+  const u = {id:doc.id,...doc.data()};
+  const txs = (u.transactions||[]).slice(-6).reverse();
+  document.getElementById('modalTitle').textContent = `👤 ${u.name}`;
+  document.getElementById('modalBody').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+      <div style="background:#1e293b;border-radius:8px;padding:11px"><div class="muted" style="font-size:11px">Balance</div><div class="green" style="font-weight:800;font-size:17px">${fmt(u.balance)}</div></div>
+      <div style="background:#1e293b;border-radius:8px;padding:11px"><div class="muted" style="font-size:11px">Bonus</div><div class="yellow" style="font-weight:800;font-size:17px">${fmt(u.bonus||0)}</div></div>
+    </div>
+    ${[['Email',u.email],['Phone',u.phone],['Withdraw No.',u.withdrawNumber||'—'],['Referral Code',u.referralCode],['Active Tractors',(u.tractors||[]).filter(t=>t.active).length],['Check-ins',(u.checkinDates||[]).length],['Referred By',u.referredBy?'Yes':'Direct']].map(([k,v])=>`
+      <div class="ir"><span class="muted">${k}</span><span style="font-weight:600">${v}</span></div>`).join('')}
+    <hr class="divider"/>
+    <div style="font-size:13px;font-weight:600;margin-bottom:10px">💳 Credit Balance</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <input id="cA_uid" type="number" placeholder="Amount RWF" style="flex:1;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;outline:none"/>
+      <button class="btn bg" id="creditBtn" onclick="creditUser('${uid}')">Credit</button>
+    </div>
+    <button class="btn ${u.active!==false?'br':'bg'} bfull" onclick="toggleUser('${uid}',${u.active!==false})">${u.active!==false?'🚫 Suspend User':'✅ Activate User'}</button>
+    ${txs.length>0?`<hr class="divider"/><div style="font-size:13px;font-weight:600;margin-bottom:8px">Recent Transactions</div>${txs.map(t=>`
+      <div class="tx-item" style="font-size:13px">
+        <span class="muted">${t.desc}</span>
+        <span class="${t.amount>0?'green':'red'}" style="font-weight:600">${t.amount>0?'+':''}${fmt(Math.abs(t.amount))}</span>
+      </div>`).join('')}`:''}
+  `;
+}
+
+async function creditUser(uid){
+  const amt = parseInt(document.getElementById('cA_uid')?.value);
+  if(!amt||amt<=0) return showToast('Enter valid amount','error');
+  document.getElementById('creditBtn').disabled = true;
+  try {
+    const ref = db.collection('users').doc(uid);
+    const u = (await ref.get()).data();
+    await ref.update({
+      balance: (u.balance||0) + amt,
+      transactions: firebase.firestore.FieldValue.arrayUnion({type:'credit',amount:amt,desc:'Admin credit',date:new Date().toISOString()})
+    });
+    showToast(`Credited ${fmt(amt)} to ${u.name}`,'success');
+    closeModal(); aRefresh();
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+  document.getElementById('creditBtn').disabled = false;
+}
+
+async function toggleUser(uid, isActive){
+  try {
+    await db.collection('users').doc(uid).update({ active: !isActive });
+    showToast(`User ${!isActive?'activated':'suspended'}`,'info');
+    closeModal(); aRefresh();
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+}
+
+// ── ADMIN TRACTORS ──
+async function aTractors(){
+  const el = document.getElementById('at-tractors');
+  el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted);font-size:13px">Loading…</div>`;
+  const tractors = await getTractors();
+  const usersSnap = await db.collection('users').get();
+  const users = usersSnap.docs.map(d=>d.data());
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-title">➕ Add Tractor Package</div>
+      <div class="form-row">
+        <div class="fg"><label>Name *</label><input id="tn" placeholder="AgriMax Pro"/></div>
+        <div class="fg"><label>Price (RWF) *</label><input id="tp" type="number" placeholder="15000"/></div>
+        <div class="fg"><label>Daily Rate (%) *</label><input id="tr" type="number" value="25"/></div>
+        <div class="fg"><label>Duration (days) *</label><input id="td" type="number" placeholder="120"/></div>
+        <div class="fg"><label>Image URL</label><input id="ti" placeholder="https://…"/></div>
+        <div class="fg"><label>Description</label><input id="tdes" placeholder="Brief description"/></div>
+      </div>
+      <button class="btn bg" onclick="addTractor()">➕ Add Package</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
+      ${tractors.map(t=>{
+        const owners = users.filter(u=>(u.tractors||[]).some(x=>x.tractorId===t.id&&x.active)).length;
+        return `<div class="card" style="padding:0;overflow:hidden">
+          <img src="${t.img}" class="tractor-img" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400'"/>
+          <div style="padding:15px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px">
+              <div><div style="font-weight:700">${t.name}</div><div class="green" style="font-weight:800;font-size:19px">${fmt(t.price)}</div></div>
+              <span class="badge bb2">${owners} users</span>
+            </div>
+            <p class="muted" style="font-size:12px;margin-bottom:10px;line-height:1.5">${t.desc}</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px">
+              <div style="background:#1e293b;border-radius:7px;padding:8px;text-align:center"><div class="green" style="font-weight:700">${t.dailyRate}%</div><div class="muted" style="font-size:10px">Daily</div></div>
+              <div style="background:#1e293b;border-radius:7px;padding:8px;text-align:center"><div class="blue" style="font-weight:700">${t.duration}d</div><div class="muted" style="font-size:10px">Duration</div></div>
+              <div style="background:#1e293b;border-radius:7px;padding:8px;text-align:center"><div class="yellow" style="font-weight:700;font-size:11px">${fmt(t.price*t.dailyRate/100)}</div><div class="muted" style="font-size:10px">/day</div></div>
+            </div>
+            <button class="btn br bsm" onclick="delTractor('${t.id}')">🗑 Remove</button>
+            <button class="btn bb bsm" style="margin-left:5px" onclick="editTractorModal('${t.id}')">✏️ Edit</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+async function addTractor(){
+  const n=document.getElementById('tn').value.trim(), p=parseInt(document.getElementById('tp').value);
+  const r=parseInt(document.getElementById('tr').value)||25, d=parseInt(document.getElementById('td').value);
+  const img=document.getElementById('ti').value.trim()||'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600';
+  const desc=document.getElementById('tdes').value.trim();
+  if(!n||!p||!d) return showToast('Fill required fields','error');
+  try {
+    const tractors = await getTractors();
+    tractors.push({id:'t'+Date.now(),name:n,price:p,dailyRate:r,duration:d,img,desc});
+    await db.collection('config').doc('tractors').update({list: tractors});
+    ls('afTractorsCache', null); showToast(`${n} added!`,'success'); aTractors();
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+}
+
+async function delTractor(id){
+  if(!confirm('Remove this tractor package?')) return;
+  const tractors = (await getTractors()).filter(t=>t.id!==id);
+  await db.collection('config').doc('tractors').update({list: tractors});
+  ls('afTractorsCache', null); showToast('Removed','warning'); aTractors();
+}
+
+async function editTractorModal(id){
+  const tractors = await getTractors();
+  const t = tractors.find(x=>x.id===id); if(!t) return;
+  openModal(`✏️ Edit: ${t.name}`,`
+    <div class="fg"><label>Name</label><input id="et_n" value="${t.name}"/></div>
+    <div class="fg"><label>Price (RWF)</label><input id="et_p" type="number" value="${t.price}"/></div>
+    <div class="fg"><label>Daily Rate (%)</label><input id="et_r" type="number" value="${t.dailyRate}"/></div>
+    <div class="fg"><label>Duration (days)</label><input id="et_d" type="number" value="${t.duration}"/></div>
+    <div class="fg"><label>Image URL</label><input id="et_i" value="${t.img}"/></div>
+    <div class="fg"><label>Description</label><input id="et_des" value="${t.desc}"/></div>
+    <button class="btn bg bfull" onclick="saveTractor('${id}')">💾 Save Changes</button>
+  `);
+}
+
+async function saveTractor(id){
+  try {
+    const tractors = await getTractors();
+    const i = tractors.findIndex(x=>x.id===id); if(i===-1) return;
+    tractors[i] = {...tractors[i],name:document.getElementById('et_n').value.trim(),price:parseInt(document.getElementById('et_p').value),dailyRate:parseInt(document.getElementById('et_r').value),duration:parseInt(document.getElementById('et_d').value),img:document.getElementById('et_i').value.trim(),desc:document.getElementById('et_des').value.trim()};
+    await db.collection('config').doc('tractors').update({list: tractors});
+    ls('afTractorsCache', null); showToast('Updated!','success'); closeModal(); aTractors();
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+}
+
+// ── ADMIN SETTINGS ──
+async function aSettings(){
+  const el = document.getElementById('at-settings');
+  el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted);font-size:13px">Loading…</div>`;
+  const st = await getSettings();
+  el.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div>
+        <div class="card">
+          <div class="card-title">💳 Deposit Number</div>
+          <div class="fg"><label>Your MTN MoMo Number</label><input id="s_dn" value="${st.depositNumber||''}"/></div>
+          <p class="muted" style="font-size:12px;margin-bottom:8px">Users dial <strong style="color:var(--green)">*182*8*1*[this number]#</strong> to send via MoMoPay.</p>
+          ${st.depositNumber?'<div style=\"background:#1e293b;border-radius:8px;padding:9px 13px;font-size:13px;margin-bottom:4px\">Preview: <strong style=\"color:var(--green);font-family:monospace\">*182*8*1*'+st.depositNumber+'#</strong></div>':''}
+        </div>
+        <div class="card">
+          <div class="card-title">💰 Financial Settings</div>
+          <div class="fg"><label>Minimum Deposit (RWF)</label><input id="s_md" type="number" value="${st.minDeposit||5000}"/></div>
+          <div class="fg"><label>Signup Bonus (RWF)</label><input id="s_sb" type="number" value="${st.signupBonus||2500}"/></div>
+          <div class="fg"><label>Standard Daily Rate (%)</label><input id="s_sr" type="number" value="${st.standardRate||25}"/></div>
+          <div class="fg"><label>Referral Daily Rate (%)</label><input id="s_rr" type="number" value="${st.referralRate||35}"/></div>
+          <div class="fg"><label>Daily Check-in Reward (RWF)</label><input id="s_cr" type="number" value="${st.checkinReward||100}"/></div>
+          <div class="fg"><label>Referral Signup Bonus (RWF)</label><input id="s_rb" type="number" value="${st.referralBonus||500}"/></div>
+          <button class="btn bg bfull" onclick="saveSettings()">💾 Save All Settings</button>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="background:linear-gradient(135deg,#0a2714,#0f172a);border-color:var(--green)22">
+          <div class="card-title">🔗 User App Link</div>
+          <p class="muted" style="font-size:13px;margin-bottom:14px;line-height:1.7">Share this link with your users. They register, deposit, buy tractors and manage everything here.</p>
+          <div style="background:#0f172a;border:2px solid var(--green);border-radius:10px;padding:14px 16px;font-size:14px;font-weight:600;word-break:break-all;margin-bottom:12px">
+            ${BASE_URL}
+          </div>
+          <button class="btn bg bsm" onclick="navigator.clipboard?.writeText('${BASE_URL}').then(()=>showToast('Link copied!','success'))">📋 Copy Link</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🔑 Change Admin Password</div>
+          <p class="muted" style="font-size:12px;margin-bottom:14px;line-height:1.7">
+            Set a new admin password. This is stored securely in Firebase — no need to edit the HTML file.
+            After saving, use the new password to log in at <strong style="color:var(--yellow)">?admin</strong>.
+          </p>
+          <div class="fg"><label>New Password</label><input id="ap_new" type="password" placeholder="Min 6 characters"/></div>
+          <div class="fg"><label>Confirm New Password</label><input id="ap_con" type="password" placeholder="Repeat password"/></div>
+          <p id="apErr" style="color:var(--red);font-size:13px;margin-bottom:10px"></p>
+          <button class="btn by" onclick="changeAdminPassword()">🔑 Save New Password</button>
+          <div style="margin-top:12px;background:var(--bdim);border-radius:8px;padding:11px;font-size:12px;color:var(--subtle)">
+            Current admin email: <strong style="color:var(--green)">${ADMIN_EMAIL}</strong>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🔥 Firebase</div>
+          <p class="muted" style="font-size:12px;margin-bottom:12px">Your app is connected to Firebase Firestore. All data is stored in the cloud.</p>
+          <button class="btn br bsm" onclick="if(confirm('Reset Firebase config?')){ls(\'afFirebaseConfig\',null);location.reload()}">Reset Firebase Config</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+
+
+async function changeAdminPassword(){
+  const np = document.getElementById('ap_new').value;
+  const cp = document.getElementById('ap_con').value;
+  const err = document.getElementById('apErr');
+  err.textContent = '';
+  if(!np || np.length < 6) return err.textContent = 'Password must be at least 6 characters';
+  if(np !== cp) return err.textContent = "Passwords don't match";
+  try {
+    await db.collection('config').doc('adminAuth').set({ password: np, updatedAt: new Date().toISOString() });
+    document.getElementById('ap_new').value = '';
+    document.getElementById('ap_con').value = '';
+    showToast('Admin password updated! Use it next time you log in.','success');
+  } catch(e){ err.textContent = 'Error: '+e.message; }
+}
+
+async function adminForgotPassword(){
+  // Admin sets a new password directly (since they control the device / Firebase)
+  openModal('🔑 Reset Admin Password', `
+    <p style="color:var(--subtle);font-size:13px;margin-bottom:16px;line-height:1.7">
+      Enter a new password. This will be saved to Firebase and you can use it to log in immediately.
+    </p>
+    <div class="fg"><label>New Password</label><input id="fp_new" type="password" placeholder="Min 6 characters"/></div>
+    <div class="fg"><label>Confirm Password</label><input id="fp_con" type="password"/></div>
+    <p id="fpErr" style="color:var(--red);font-size:13px;margin-bottom:10px"></p>
+    <button class="btn bg bfull" onclick="saveAdminForgotPw()">💾 Save New Password</button>
+  `);
+}
+
+async function saveAdminForgotPw(){
+  const np = document.getElementById('fp_new').value;
+  const cp = document.getElementById('fp_con').value;
+  const err = document.getElementById('fpErr');
+  err.textContent = '';
+  if(!np || np.length < 6) return err.textContent = 'Min 6 characters';
+  if(np !== cp) return err.textContent = "Passwords don't match";
+  try {
+    await db.collection('config').doc('adminAuth').set({ password: np, updatedAt: new Date().toISOString() });
+    showToast('Password saved! Use it to log in now.', 'success');
+    closeModal();
+  } catch(e){ err.textContent = 'Error: ' + e.message; }
+}
+
+async function saveSettings(){
+  try {
+    await db.collection('config').doc('settings').set({
+      depositNumber: document.getElementById('s_dn').value.trim(),
+      minDeposit: parseInt(document.getElementById('s_md').value)||5000,
+      signupBonus: parseInt(document.getElementById('s_sb').value)||2500,
+      standardRate: parseInt(document.getElementById('s_sr').value)||25,
+      referralRate: parseInt(document.getElementById('s_rr').value)||35,
+      checkinReward: parseInt(document.getElementById('s_cr').value)||100,
+      referralBonus: parseInt(document.getElementById('s_rb').value)||500,
+      updatedAt: new Date().toISOString()
+    });
+    ls('afSettingsCache', null); // bust cache
+    clearConfigCache(); showToast('Settings saved!','success');
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════════
+// USER APP
+// ══════════════════════════════════════════════════════
+function updateUHeader(){
+  if(!currentUser) return;
+  document.getElementById('uBal').textContent = fmt(currentUser.balance);
+  document.getElementById('uName').textContent = currentUser.name;
+}
+
+function uPage(page){
+  document.querySelectorAll('[id^="up-"]').forEach(p=>p.classList.add('hidden'));
+  document.querySelectorAll('.bn-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('up-'+page).classList.remove('hidden');
+  document.getElementById('bn-'+page).classList.add('active');
+  activeUPage = page;
+  ({home:uHome,tractors:uTractors,deposit:uDeposit,withdraw:uWithdraw,account:uAccount})[page]?.();
+}
+
+// ── USER HOME ──
+async function uHome(){
+  const el = document.getElementById('up-home');
+  const u = currentUser;
+  const [st, tractors] = await Promise.all([getSettings(), getTractors()]);
+  const checkedIn = (u.checkinDates||[]).includes(todayStr());
+  const active = (u.tractors||[]).filter(t=>t.active);
+  const rate = u.referredBy ? (st.referralRate||35) : (st.standardRate||25);
+  const dailyEarn = active.reduce((sum,t)=>sum+(t.price*rate/100),0);
+  const hasDeposit = (u.deposits||[]).some(d=>d.status==='approved'||d.manual);
+
+  el.innerHTML = `
+    <div style="background:linear-gradient(135deg,#0a2714,#0f3d1a);border:1px solid #22c55e30;border-radius:16px;padding:20px 16px;margin-bottom:13px;position:relative;overflow:hidden">
+      <div style="position:absolute;right:-5px;top:-5px;font-size:80px;opacity:.05">🚜</div>
+      <div class="muted" style="font-size:12px;margin-bottom:2px">Welcome back,</div>
+      <div style="font-size:19px;font-weight:700;margin-bottom:6px">${u.name} 👋</div>
+      <div class="green" style="font-size:28px;font-weight:800">${fmt(u.balance)}</div>
+      <div class="muted" style="font-size:11px;margin-top:1px">Total Balance</div>
+      ${u.bonus>0&&!hasDeposit?`<div style="margin-top:9px;background:#22c55e18;border-radius:7px;padding:6px 11px;font-size:12px;color:#4ade80">🎁 ${fmt(u.bonus)} bonus unlocks after first deposit (min ${fmt(st.minDeposit||5000)})</div>`:''}
+    </div>
+    <div class="stat-row">
+      <div class="stat-mini"><div class="sv green">${active.length}</div><div class="sl">Tractors</div></div>
+      <div class="stat-mini"><div class="sv blue">${fmt(dailyEarn)}</div><div class="sl">Daily Earn</div></div>
+      <div class="stat-mini"><div class="sv yellow">${(u.checkinDates||[]).length}</div><div class="sl">Check-ins</div></div>
+      <div class="stat-mini"><div class="sv" style="color:var(--red)">${u.checkinStreak||0}🔥</div><div class="sl">Streak</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px">
+      <button onclick="doCheckin()" style="background:${checkedIn?'#1e293b':'linear-gradient(135deg,#22c55e,#16a34a)'};border:none;border-radius:12px;padding:16px 10px;cursor:${checkedIn?'not-allowed':'pointer'};color:#fff;text-align:center">
+        <div style="font-size:26px;margin-bottom:4px">${checkedIn?'✅':'☑️'}</div>
+        <div style="font-weight:700;font-size:13px">${checkedIn?'Checked In ✓':'Daily Check-In'}</div>
+        <div style="font-size:11px;opacity:.8">+${fmt(st.checkinReward||100)}${(u.checkinStreak||0)>0?' · '+u.checkinStreak+'🔥':''}</div>
+      </button>
+      <button onclick="collectEarnings()" style="background:${active.length>0?'linear-gradient(135deg,#f59e0b,#d97706)':'#1e293b'};border:none;border-radius:12px;padding:16px 10px;cursor:pointer;color:#fff;text-align:center">
+        <div style="font-size:26px;margin-bottom:4px">💰</div>
+        <div style="font-weight:700;font-size:13px">Collect Earnings</div>
+        <div style="font-size:11px;opacity:.8">${fmt(dailyEarn)}/day</div>
+      </button>
+    </div>
+    ${active.length>0?`<div class="card"><div class="card-title">🚜 My Active Tractors</div>${active.map(t=>{
+      const tr=tractors.find(x=>x.id===t.tractorId); if(!tr)return '';
+      const elapsed=Math.floor((Date.now()-new Date(t.startDate).getTime())/86400000);
+      const pct=Math.min(100,(elapsed/tr.duration)*100);
+      return `<div style="background:#1e293b;border-radius:10px;padding:11px;margin-bottom:9px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <span style="font-weight:600;font-size:13px">${tr.name}</span>
+          <span class="green" style="font-size:12px">+${fmt(t.price*rate/100)}/day</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:var(--green)"></div></div>
+        <div class="muted" style="font-size:11px;margin-top:3px">Day ${elapsed}/${tr.duration} · ${rate}% daily</div>
+      </div>`;
+    }).join('')}</div>`:''}
+    <div class="card" style="background:linear-gradient(135deg,#0a1628,#0f2240);border-color:var(--bdim)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:700;font-size:14px;margin-bottom:3px">👥 Refer & Earn</div>
+          <div class="muted" style="font-size:12px">Code: <strong class="green">${u.referralCode}</strong> · Friends get ${st.referralRate||35}% daily</div>
+        </div>
+        <button class="btn bb bsm" onclick="uPage('account')">Share</button>
+      </div>
+    </div>`;
+}
+
+async function doCheckin(){
+  const st = await getSettings();
+  const baseReward = st.checkinReward || 100;
+  if((currentUser.checkinDates||[]).includes(todayStr())) return showToast('Already checked in today!','warning');
+  
+  // Streak logic: check if yesterday was checked in
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+  const yStr = yesterday.toISOString().split('T')[0];
+  const dates = currentUser.checkinDates || [];
+  const newStreak = dates.includes(yStr) ? (currentUser.checkinStreak||0) + 1 : 1;
+  
+  // Streak bonus: +50 RWF every 7 days streak
+  const streakBonus = newStreak % 7 === 0 ? Math.floor(newStreak/7) * 50 : 0;
+  const reward = baseReward + streakBonus;
+  
+  try {
+    const ref = db.collection('users').doc(currentUser.id);
+    await ref.update({
+      balance: (currentUser.balance||0) + reward,
+      checkinDates: firebase.firestore.FieldValue.arrayUnion(todayStr()),
+      checkinStreak: newStreak,
+      transactions: firebase.firestore.FieldValue.arrayUnion({
+        type:'checkin', amount:reward,
+        desc: streakBonus > 0 ? `Day check-in + streak bonus x${Math.floor(newStreak/7)} 🔥` : `Daily check-in (streak: ${newStreak} days)`,
+        date:new Date().toISOString()
+      })
+    });
+    if(streakBonus > 0)
+      showToast(`+${fmt(reward)} 🔥 Streak bonus! ${newStreak} days in a row!`,'success');
+    else
+      showToast(`+${fmt(reward)} check-in! Streak: ${newStreak} day${newStreak>1?'s':''} 💪`,'success');
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+}
+
+async function collectEarnings(){
+  const active = (currentUser.tractors||[]).filter(t=>t.active);
+  if(active.length===0) return showToast('No active tractors','warning');
+  const [st, tractors] = await Promise.all([getSettings(), getTractors()]);
+  const rate = currentUser.referredBy ? (st.referralRate||35) : (st.standardRate||25);
+  let total = 0;
+  const updatedTractors = (currentUser.tractors||[]).map(t=>{
+    const tr = tractors.find(x=>x.id===t.tractorId); if(!tr||!t.active) return t;
+    const earn = t.price * rate / 100; total += earn;
+    const elapsed = Math.floor((Date.now()-new Date(t.startDate).getTime())/86400000);
+    return {...t, active: elapsed < tr.duration, earned: (t.earned||0)+earn};
+  });
+  try {
+    await db.collection('users').doc(currentUser.id).update({
+      balance: (currentUser.balance||0) + total,
+      tractors: updatedTractors,
+      transactions: firebase.firestore.FieldValue.arrayUnion({type:'earning',amount:total,desc:'Daily tractor earnings',date:new Date().toISOString()})
+    });
+    showToast(`Collected ${fmt(total)} earnings! 🚜`,'success');
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+}
+
+// ── USER TRACTORS ──
+async function uTractors(){
+  const el = document.getElementById('up-tractors');
+  el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted);font-size:13px">Loading…</div>`;
+  const [st, tractors] = await Promise.all([getSettings(), getTractors()]);
+  const u = currentUser;
+  const rate = u.referredBy ? (st.referralRate||35) : (st.standardRate||25);
+  el.innerHTML = `
+    <div style="background:var(--bdim);border:1px solid var(--bdim);border-radius:9px;padding:9px 13px;margin-bottom:13px;font-size:13px;color:var(--subtle)">
+      ${u.referredBy?`🎯 Referral rate: <strong class="yellow">${rate}%</strong> daily (bonus rate!)`:`📈 Your daily rate: <strong class="green">${rate}%</strong>`}
+    </div>
+    ${tractors.map(t=>{
+      const mine = (u.tractors||[]).filter(x=>x.tractorId===t.id&&x.active).length;
+      const canAfford = (u.balance||0) >= t.price;
+      return `<div class="card" style="padding:0;overflow:hidden;margin-bottom:13px">
+        <img src="${t.img}" class="tractor-img" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400'"/>
+        <div style="padding:15px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px">
+            <div><div style="font-weight:700;font-size:15px">${t.name}</div><div class="green" style="font-weight:800;font-size:20px">${fmt(t.price)}</div></div>
+            ${mine>0?`<span class="badge bg2">×${mine} owned</span>`:''}
+          </div>
+          <p class="muted" style="font-size:12px;margin-bottom:11px;line-height:1.5">${t.desc}</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:11px">
+            <div style="background:#1e293b;border-radius:7px;padding:8px;text-align:center"><div class="green" style="font-weight:700">${rate}%</div><div class="muted" style="font-size:10px">Daily</div></div>
+            <div style="background:#1e293b;border-radius:7px;padding:8px;text-align:center"><div class="blue" style="font-weight:700">${t.duration}d</div><div class="muted" style="font-size:10px">Duration</div></div>
+            <div style="background:#1e293b;border-radius:7px;padding:8px;text-align:center"><div class="yellow" style="font-weight:700;font-size:11px">${fmt(t.price*rate/100)}</div><div class="muted" style="font-size:10px">/day</div></div>
+          </div>
+          <div class="muted" style="font-size:12px;margin-bottom:11px">Total return: <strong class="green">${fmt(t.price*rate/100*t.duration)}</strong> over ${t.duration} days</div>
+          <button class="btn ${canAfford?'bg':'bgh'} bfull" onclick="${canAfford?`openBuyModal('${t.id}')`:`showToast('Need ${fmt(t.price-(u.balance||0))} more to buy','warning')`}">
+            ${canAfford?`Buy for ${fmt(t.price)}`:`Need ${fmt(t.price-(u.balance||0))} more`}
+          </button>
+        </div>
+      </div>`;
+    }).join('')}`;
+}
+
+async function openBuyModal(tid){
+  const [st, tractors] = await Promise.all([getSettings(), getTractors()]);
+  const t = tractors.find(x=>x.id===tid); if(!t) return;
+  const rate = currentUser.referredBy ? (st.referralRate||35) : (st.standardRate||25);
+  openModal('Confirm Purchase',`
+    <img src="${t.img}" style="width:100%;height:140px;object-fit:cover;border-radius:10px;margin-bottom:13px"/>
+    <div style="font-weight:700;font-size:16px;margin-bottom:4px">${t.name}</div>
+    <p class="muted" style="font-size:13px;margin-bottom:13px">${t.desc}</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px">
+      <div style="background:#1e293b;border-radius:8px;padding:10px"><div class="muted" style="font-size:11px">Price</div><div class="green" style="font-weight:700">${fmt(t.price)}</div></div>
+      <div style="background:#1e293b;border-radius:8px;padding:10px"><div class="muted" style="font-size:11px">Daily Rate</div><div class="blue" style="font-weight:700">${rate}%</div></div>
+      <div style="background:#1e293b;border-radius:8px;padding:10px"><div class="muted" style="font-size:11px">Duration</div><div class="yellow" style="font-weight:700">${t.duration} days</div></div>
+      <div style="background:#1e293b;border-radius:8px;padding:10px"><div class="muted" style="font-size:11px">Daily Earning</div><div class="green" style="font-weight:700">${fmt(t.price*rate/100)}</div></div>
+    </div>
+    <div class="muted" style="font-size:12px;margin-bottom:14px">Total return: <strong class="green">${fmt(t.price*rate/100*t.duration)}</strong> over ${t.duration} days</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn bgh" style="flex:1" onclick="closeModal()">Cancel</button>
+      <button class="btn bg" style="flex:1" id="buyConfirmBtn" onclick="buyTractor('${tid}')">Confirm Purchase</button>
+    </div>
+  `);
+}
+
+async function buyTractor(tid){
+  if((currentUser.balance||0) < 1) return showToast('Insufficient balance','error');
+  document.getElementById('buyConfirmBtn').disabled = true;
+  try {
+    const [st, tractors] = await Promise.all([getSettings(), getTractors()]);
+    const t = tractors.find(x=>x.id===tid); if(!t) return;
+    if((currentUser.balance||0) < t.price){ closeModal(); return showToast('Insufficient balance','error'); }
+    await db.collection('users').doc(currentUser.id).update({
+      balance: (currentUser.balance||0) - t.price,
+      tractors: firebase.firestore.FieldValue.arrayUnion({tractorId:t.id,price:t.price,startDate:new Date().toISOString(),active:true,earned:0}),
+      transactions: firebase.firestore.FieldValue.arrayUnion({type:'purchase',amount:-t.price,desc:`Bought ${t.name}`,date:new Date().toISOString()})
+    });
+    closeModal(); showToast(`${t.name} activated! 🎉`,'success');
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+}
+
+// ── USER DEPOSIT ──
+async function uDeposit(){
+  const st = await getSettings();
+  const depNum = st.depositNumber || '0788000000';
+  // Build MomoPay USSD code: *182*8*1*{number}*{amount}#
+  // Amount placeholder — user fills the amount then we regenerate
+  const momoCode = (amt) => `*182*8*1*574355*${amt}#`;
+  document.getElementById('up-deposit').innerHTML = `
+    <div class="card">
+      <div class="card-title">💳 Make a Deposit via MomoPay</div>
+
+      <div style="background:linear-gradient(135deg,#0a2714,#0f3d1a);border:2px solid var(--green);border-radius:12px;padding:16px;margin-bottom:16px;text-align:center">
+        <div class="muted" style="font-size:12px;margin-bottom:6px">Step 1 — Dial this USSD code on your phone</div>
+        <div id="momoDisplay" style="font-size:19px;font-weight:900;color:var(--green);letter-spacing:1px;word-break:break-all;margin-bottom:10px">*182*8*1*574355*____#</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Dial this code → enter amount on your phone when prompted</div>
+        <button class="btn bg bsm" onclick="navigator.clipboard?.writeText('*182*8*1*574355#').then(()=>showToast('USSD code copied! Dial it on your phone 📱','success'))">📋 Copy USSD Code</button>
+      </div>
+
+      <div class="fg">
+        <label>Amount to deposit (min ${fmt(st.minDeposit||5000)})</label>
+        <input id="dA" type="number" placeholder="${st.minDeposit||5000}"/>
+      </div>
+
+      <div style="background:#1e293b;border-radius:10px;padding:13px;margin-bottom:13px">
+        <div class="muted" style="font-size:11px;margin-bottom:4px">Step 2 — Enter the phone number you paid FROM</div>
+        <input id="dSenderPhone" placeholder="07xxxxxxxx" maxlength="10" style="width:100%;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:9px 13px;color:var(--text);font-size:15px;font-weight:600;outline:none;letter-spacing:1px"/>
+        <div class="muted" style="font-size:11px;margin-top:5px">Admin will verify this is the number that sent the payment</div>
+      </div>
+
+      <button class="btn bg bfull" id="depSubmitBtn" onclick="submitDeposit(${st.minDeposit||5000})">📤 Submit — Admin Will Confirm</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="color:var(--yellow)">ℹ️ How it works</div>
+      <div style="font-size:13px;color:var(--subtle);line-height:2.4">
+        <div>1️⃣ Copy & dial <strong style="color:var(--green)">*182*8*1*574355#</strong> on your phone</div>
+        <div>2️⃣ Phone prompts you — enter the amount to send</div>
+        <div>3️⃣ Enter that same amount and your phone number below</div>
+        <div>4️⃣ Submit — admin verifies & credits within <strong class="green">5 min</strong></div>
+        <div>5️⃣ Your ${fmt(st.signupBonus||2500)} welcome bonus becomes withdrawable!</div>
+      </div>
+    </div>`;
+}
+
+// MomoPay code fixed: *182*8*1*574355#
+
+async function submitDeposit(minDep){
+  const amt         = parseInt(document.getElementById('dA').value);
+  const senderPhone = document.getElementById('dSenderPhone').value.trim();
+  const momoCode    = '*182*8*1*574355#';
+  if(!amt || amt < minDep) return showToast(`Minimum deposit: ${fmt(minDep)}`,'error');
+  if(!senderPhone || !/^07\d{8}$/.test(senderPhone)) return showToast('Enter the phone number you paid from (07xxxxxxxx)','error');
+  document.getElementById('depSubmitBtn').disabled = true;
+  try {
+    await db.collection('deposits').add({
+      userId: currentUser.id, userName: currentUser.name,
+      amount: amt,
+      senderPhone,
+      momoCode,
+      status: 'pending',
+      date: new Date().toISOString(),
+      depositNumber: currentUser.depositNumber || currentUser.phone,
+    });
+    document.getElementById('dA').value = '';
+    document.getElementById('dSenderPhone').value = '';
+    showToast('Submitted! Admin will verify & credit within 5 min ⏱','success');
+    uDeposit();
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+  document.getElementById('depSubmitBtn').disabled = false;
+}
+
+// ── USER WITHDRAW ──
+async function uWithdraw(){
+  const el = document.getElementById('up-withdraw');
+  el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted);font-size:13px">Loading…</div>`;
+  const u = currentUser;
+  const hasDeposit = (u.deposits||[]).some(d=>d.status==='approved'||d.manual);
+  const withdrawable = hasDeposit ? u.balance : Math.max(0,(u.balance||0)-(u.bonus||0));
+
+  const wdSnap = await db.collection('withdrawals').where('userId','==',u.id).orderBy('date','desc').limit(10).get();
+  const myWds = wdSnap.docs.map(d=>({id:d.id,...d.data()}));
+
+  el.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px">
+      <div class="card" style="padding:13px;margin:0"><div class="muted" style="font-size:11px;margin-bottom:3px">Total Balance</div><div class="green" style="font-weight:800;font-size:18px">${fmt(u.balance)}</div></div>
+      <div class="card" style="padding:13px;margin:0"><div class="muted" style="font-size:11px;margin-bottom:3px">Withdrawable</div><div class="blue" style="font-weight:800;font-size:18px">${fmt(withdrawable)}</div></div>
+    </div>
+    ${!hasDeposit&&(u.bonus||0)>0?`<div style="background:var(--ydim);border:1px solid #f59e0b30;border-radius:9px;padding:11px;margin-bottom:13px;font-size:13px;color:var(--yellow)">⚠️ Make a deposit of at least ${fmt(5000)} to unlock your ${fmt(u.bonus||0)} welcome bonus for withdrawal.</div>`:''}
+    <div class="card">
+      <div class="card-title">💰 Request Withdrawal</div>
+      <div style="background:#1e293b;border-radius:8px;padding:11px;margin-bottom:13px">
+        <div class="muted" style="font-size:11px;margin-bottom:3px">Money will be sent to</div>
+        <div style="font-weight:600;font-size:14px">${u.withdrawNumber||'⚠️ Set your number in Account tab first'}</div>
+      </div>
+      <div class="fg"><label>Amount (RWF)</label><input id="wA" type="number" placeholder="Enter amount"/></div>
+      <button class="btn bg bfull" id="wdBtn" onclick="submitWithdraw(${withdrawable})">📤 Request Withdrawal</button>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 My Withdrawals</div>
+      ${myWds.length===0?'<p class="muted" style="font-size:13px">No withdrawals yet.</p>':myWds.map(w=>`
+        <div class="tx-item">
+          <div><div style="font-size:13px;font-weight:600">${fmt(w.amount)}</div><div class="muted" style="font-size:11px">${new Date(w.date).toLocaleDateString()} · ${w.phone}</div></div>
+          <span class="badge ${w.status==='approved'?'bg2':w.status==='rejected'?'br2':'by2'}">${w.status}</span>
+        </div>`).join('')}
+    </div>`;
+}
+
+async function submitWithdraw(max){
+  const amt = parseInt(document.getElementById('wA').value);
+  if(!amt||amt<=0) return showToast('Enter valid amount','error');
+  if(amt > max) return showToast(`Max withdrawable: ${fmt(max)}`,'error');
+  if(!currentUser.withdrawNumber) return showToast('Set withdrawal number in Account tab first','error');
+  document.getElementById('wdBtn').disabled = true;
+  try {
+    await db.collection('withdrawals').add({
+      userId: currentUser.id, userName: currentUser.name,
+      amount: amt, phone: currentUser.withdrawNumber,
+      status: 'pending', date: new Date().toISOString()
+    });
+    await db.collection('users').doc(currentUser.id).update({
+      balance: (currentUser.balance||0) - amt,
+      transactions: firebase.firestore.FieldValue.arrayUnion({type:'withdrawal',amount:-amt,desc:'Withdrawal request',date:new Date().toISOString()})
+    });
+    showToast('Withdrawal requested! Admin will send money shortly.','success');
+    uWithdraw();
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+  document.getElementById('wdBtn').disabled = false;
+}
+
+// ── USER ACCOUNT ──
+async function uAccount(){
+  const el = document.getElementById('up-account');
+  el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted);font-size:13px">Loading…</div>`;
+  const u = currentUser;
+  const [st, snap] = await Promise.all([getSettings(), db.collection('users').where('referredBy','==',u.id).get()]);
+  const referred = snap.size;
+  const refLink = `${BASE_URL}?ref=${u.referralCode}`;
+  const txs = (u.transactions||[]).slice().reverse().slice(0,15);
+
+  el.innerHTML = `
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+        <div class="user-av" style="width:46px;height:46px;font-size:20px">${(u.name||'?')[0]}</div>
+        <div><div style="font-size:16px;font-weight:700">${u.name}</div><div class="muted" style="font-size:12px">${u.email}</div></div>
+      </div>
+      ${[['Phone',u.phone],['Member Since',new Date(u.createdAt).toLocaleDateString()],['Referral Code',u.referralCode]].map(([k,v])=>`
+        <div class="ir"><span class="muted">${k}</span><span style="font-weight:600">${v}</span></div>`).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-title">👥 Referral</div>
+      <div style="background:linear-gradient(135deg,#0a2714,#0f3d1a);border-radius:9px;padding:14px;text-align:center;margin-bottom:12px">
+        <div class="muted" style="font-size:11px;margin-bottom:3px">Your Referral Code</div>
+        <div class="green" style="font-size:28px;font-weight:900;letter-spacing:4px">${u.referralCode}</div>
+        <div class="muted" style="font-size:11px;margin-top:3px">Friends earn ${st.referralRate||35}% daily instead of ${st.standardRate||25}%</div>
+      </div>
+      <div style="background:#1e293b;border-radius:8px;padding:10px 13px;font-size:12px;color:var(--subtle);word-break:break-all;display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <span style="flex:1">${refLink}</span>
+        <button class="btn bg bsm" onclick="navigator.clipboard?.writeText('${refLink}');showToast('Link copied! Share it with friends 🎉','success')">Copy</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="background:#1e293b;border-radius:8px;padding:11px;text-align:center"><div class="green" style="font-size:22px;font-weight:800">${referred}</div><div class="muted" style="font-size:11px">Referrals</div></div>
+        <div style="background:#1e293b;border-radius:8px;padding:11px;text-align:center"><div class="yellow" style="font-size:22px;font-weight:800">${fmt(referred*(st.referralBonus||500))}</div><div class="muted" style="font-size:11px">Earned</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📞 My Numbers</div>
+      <div class="fg"><label>Deposit Number</label><input id="myDN" value="${u.depositNumber||u.phone||''}"/></div>
+      <div class="fg"><label>Withdrawal Number (MTN/Airtel)</label><input id="myWN" value="${u.withdrawNumber||u.phone||''}"/></div>
+      <button class="btn bg" onclick="saveNumbers()">💾 Save Numbers</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔑 Change Password</div>
+      <div class="fg"><label>Current Password</label><input id="cpO" type="password"/></div>
+      <div class="fg"><label>New Password</label><input id="cpN" type="password"/></div>
+      <div class="fg"><label>Confirm New Password</label><input id="cpC" type="password"/></div>
+      <button class="btn by" onclick="changeUPass()">Update Password</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 Transaction History</div>
+      ${txs.length===0?'<p class="muted" style="font-size:13px">No transactions yet.</p>':txs.map(t=>`
+        <div class="tx-item">
+          <div><div style="font-size:13px">${t.desc}</div><div class="muted" style="font-size:11px">${new Date(t.date).toLocaleString()}</div></div>
+          <span style="font-weight:700;color:${t.amount>0?'var(--green)':'var(--red)'}">
+            ${t.amount>0?'+':''}${fmt(Math.abs(t.amount))}
+          </span>
+        </div>`).join('')}
+    </div>
+
+    <button class="btn br bfull" style="margin-bottom:24px" onclick="doLogout()">🚪 Sign Out</button>`;
+}
+
+async function saveNumbers(){
+  const dep = document.getElementById('myDN').value.trim();
+  const wd  = document.getElementById('myWN').value.trim();
+  try {
+    await db.collection('users').doc(currentUser.id).update({ depositNumber: dep, withdrawNumber: wd });
+    showToast('Numbers saved!','success');
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+}
+
+async function changeUPass(){
+  const o = document.getElementById('cpO').value;
+  const n = document.getElementById('cpN').value;
+  const c = document.getElementById('cpC').value;
+  if(o !== currentUser.password) return showToast('Wrong current password','error');
+  if(n.length < 6) return showToast('Password too short (min 6)','error');
+  if(n !== c) return showToast("Passwords don't match",'error');
+  try {
+    await db.collection('users').doc(currentUser.id).update({ password: n });
+    showToast('Password updated!','success');
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════════════════
+const params = new URLSearchParams(window.location.search);
+isAdminMode = params.has('admin');
+const urlRef = params.get('ref') || '';
+
+// Load saved AT config if present
+(function(){
+
+})();
+
+(async () => {
+  const ok = await initFirebase();
+  if(!ok) return;
+
+  // Hide loading immediately - don't wait
+  document.getElementById('loadingScreen').classList.add('hidden');
+  document.getElementById('authPage').classList.remove('hidden');
+
+  if(isAdminMode){
+    // Admin-only login
+    document.getElementById('regLink').classList.add('hidden');
+    document.getElementById('adminBadge').classList.remove('hidden');
+    document.getElementById('loginSub').textContent = 'Administrative Panel';
+    // Show email field for admin, hide phone field
+    document.getElementById('loginEmailWrap').classList.remove('hidden');
+    document.getElementById('loginPhoneWrap').classList.add('hidden');
+    document.getElementById('adminForgotWrap').classList.remove('hidden');
+    document.getElementById('regLink').classList.add('hidden');
+    if(ls('afAdminSession')){
+      document.getElementById('authPage').classList.add('hidden');
+      document.getElementById('adminApp').classList.remove('hidden');
+      aTab('overview'); // render tab immediately
+      setTimeout(aRefresh, 100); // fetch data slightly deferred
+    }
+  } else {
+    // User mode
+    const st = await getSettings();
+    document.getElementById('regBonus').textContent = `Get ${fmt(st.signupBonus||2500)} welcome bonus on signup!`;
+    if(urlRef){ document.getElementById('rgRef').value = urlRef; switchAuth('register'); }
+    const sess = ls('afUserSession');
+    if(sess){
+      // Show app shell immediately from cached session, then verify with Firestore
+      const cachedUser = ls('afUserCache_'+sess.id);
+      if(cachedUser){
+        loginUser(cachedUser); // instant from cache
+        // Background refresh from Firestore
+        db.collection('users').doc(sess.id).get().then(doc=>{
+          if(doc.exists){ const u={id:doc.id,...doc.data()}; if(u.active===false){ doLogout(); } else { ls('afUserCache_'+sess.id,u); } }
+          else { doLogout(); }
+        }).catch(()=>{});
+      } else {
+        try {
+          const doc = await db.collection('users').doc(sess.id).get();
+          if(doc.exists){
+            const u = {id:doc.id,...doc.data()};
+            if(u.active !== false){ ls('afUserCache_'+sess.id,u); loginUser(u); }
+            else { ls('afUserSession',null); }
+          }
+        } catch(e){ ls('afUserSession',null); }
+      }
+    }
+  }
+
+  // Auto refresh admin badges every 30s
+  setInterval(()=>{ if(ls('afAdminSession')) aRefresh(); }, 60000);
+})();
+</script>
+</body>
+</html>
